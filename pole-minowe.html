@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pole minowe – pomocnik rozgrywki</title>
+<style>
+:root{--paper:#f1e6d0;--card:#fbf5e7;--ink:#2b2a2e;--wine:#7a1420;--wine2:#4d0b14;--gold:#b38a3c;--brown:#7b5a34;--line:#c3a46b;--ok:#2f6b3a}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.4 Georgia,"Palatino Linotype",serif;
+ background-color:var(--paper);
+ background-image:repeating-linear-gradient(0deg,rgba(123,90,52,.07) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,rgba(123,90,52,.07) 0 1px,transparent 1px 28px),radial-gradient(circle at 50% 0,#fbf3df,transparent 70%)}
+h1,h2,h3{color:var(--wine);margin:.2em 0 .5em;letter-spacing:.02em}
+h1{font-size:clamp(1.9rem,6vw,3rem);text-align:center}
+.wrap{max-width:1050px;margin:auto;padding:16px 16px 80px}
+.panel{background:rgba(251,245,231,.94);border:2px solid var(--line);border-radius:12px;box-shadow:0 0 0 4px var(--card),0 0 0 5px var(--line),0 8px 22px rgba(80,50,20,.14);padding:16px;margin:0 0 22px}
+button,input,select{font:inherit;color:var(--ink)}
+button{cursor:pointer;background:linear-gradient(#fdf7e8,#ecdbb5);border:1px solid var(--brown);border-radius:8px;padding:8px 13px;min-height:40px}
+button:hover:not(:disabled){filter:brightness(1.06);box-shadow:0 2px 6px rgba(80,50,20,.25)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,.pl:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.primary{background:linear-gradient(#94202e,var(--wine2));color:#fbeccb;border-color:var(--gold)}
+.good{background:linear-gradient(#3d844b,#245430);color:#fff}
+.danger{background:linear-gradient(#3b383c,#1d1c1f);color:#ffd9cf}
+input,select{background:#fffdf7;border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px;max-width:100%}
+input[type=number]{width:84px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{color:var(--brown);font-size:.92rem}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:6px;border-bottom:1px solid rgba(195,164,107,.5);text-align:left}
+th{color:var(--brown)}
+.name-row{display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+.name-row input[type=text]{flex:1;min-width:140px}
+.badge{display:inline-block;border:1px solid var(--gold);border-radius:20px;padding:0 8px;font-size:.8rem;background:#f6e3ad;color:var(--wine2)}
+/* karty graczy */
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:22px}
+.pl{cursor:pointer;border:2px solid var(--gold);border-radius:12px;overflow:hidden;background:var(--card);text-align:center;transition:transform .15s,box-shadow .15s}
+.pl .head{padding:14px 8px;color:#fbe9c2;font-size:1.2rem;font-weight:bold;text-shadow:0 1px 3px #000;word-break:break-word;
+ background-color:#6d0f1c;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.12) 0 2px,transparent 2px 5px),radial-gradient(ellipse at 30% 0,#a82235,#6d0f1c 55%,#3b060e)}
+.pl .body{padding:8px}
+.pl .cards{font-size:1.9rem;font-weight:bold;color:var(--wine);line-height:1.1}
+.pl.sel{box-shadow:0 0 0 4px #f2c14e,0 8px 20px rgba(80,40,0,.35);transform:translateY(-3px)}
+.pl.passed{filter:saturate(.55)}
+.pl.out{filter:grayscale(1);opacity:.6}
+.pl.out .head{text-decoration:line-through}
+.pl.flash{animation:flash 1.4s}
+@keyframes flash{0%,40%,80%{box-shadow:0 0 0 7px #e0301e}20%,60%{box-shadow:0 0 0 2px #e0301e;transform:translateX(5px)}}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:0 24px}
+.banner{padding:10px 14px;border-left:5px solid var(--gold);background:#f6e9c8;border-radius:6px;margin-bottom:16px}
+.box{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.fan{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:14px 0}
+.mini{width:44px;height:66px;border-radius:6px;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;color:#f3d99a;background:repeating-linear-gradient(45deg,#7a1420 0 5px,#5b0d18 5px 10px)}
+.mini.drop{animation:drop 1.6s .5s forwards}
+@keyframes drop{30%{transform:translateY(-18px) scale(1.25);box-shadow:0 0 18px #e0301e}100%{transform:translateY(34px) rotate(24deg);opacity:.25}}
+/* drawer */
+#tab{position:fixed;right:0;top:45%;z-index:31;writing-mode:vertical-rl;border-radius:10px 0 0 10px;padding:14px 8px}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(390px,90vw);z-index:30;overflow:auto;padding:18px;transform:translateX(105%);transition:transform .25s;visibility:hidden;
+ background:rgba(43,30,28,.66);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-left:3px solid var(--gold);color:#f7ecd4}
+#drawer.open{transform:none;visibility:visible}
+#drawer h2,#drawer h3,#drawer th{color:#f2cf7e}
+#drawer ol{padding-left:20px;font-size:.9rem}
+body.drawer-open #tab{right:min(390px,90vw)}
+/* modal */
+#overlay{position:fixed;inset:0;z-index:50;background:rgba(30,18,14,.62);display:flex;align-items:center;justify-content:center;padding:14px}
+#modal{width:min(640px,100%);max-height:92vh;overflow:auto;margin:0}
+@media(max-width:560px){.players{grid-template-columns:repeat(2,1fr)}.wrap{padding:12px 34px 70px 12px}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+ <h1>💣 Pole minowe</h1>
+
+ <section id="menu">
+  <div class="panel hidden" id="resumeBox">
+   <h2>Zapisana rozgrywka</h2>
+   <p class="muted" id="resumeInfo"></p>
+   <div class="row">
+    <button class="primary" data-act="resume">▶ Wznów ostatnią grę</button>
+    <button data-act="rematch">Rozpocznij nową rozgrywkę (ci sami gracze, punkty w partii i karty od nowa, punkty finałowe zachowane)</button>
+   </div>
+  </div>
+  <div class="panel">
+   <h2>Nowa rozgrywka</h2>
+   <div id="names"></div>
+   <datalist id="known"></datalist>
+   <button data-act="addName" id="addName">+ Dodaj gracza</button>
+   <div class="box row">
+    <label>Kart na gracza: <input type="number" id="startCards" min="1" max="20" value="5"></label>
+    <span class="muted">Talia standardowo: 3/5 to Gamemaster 🎓, 2/5 to miny 💣. <span id="split"></span></span>
+   </div>
+   <div class="box row">
+    <label>Najwyższy ranking: <select id="topSel"></select></label>
+    <label>Kto zaczyna (decyduje najwyższy ranking): <select id="startSel"></select></label>
+   </div>
+   <p class="muted">Kolejność pierwszych graczy w następnych rundach: według rankingu (najwyższy, potem wg punktów finałowych, potem wg kolejności na liście), począwszy od wybranej osoby.</p>
+   <p id="menuErr" role="alert" style="color:var(--wine);font-weight:bold"></p>
+   <button class="primary" data-act="start">Rozpocznij grę</button>
+  </div>
+  <div class="panel">
+   <h2>🏆 Punkty finałowe</h2>
+   <div id="finalsTable"></div>
+   <p class="muted">Każda wygrana partia (15 pkt) daje +1 punkt finałowy. Finał gry to 2 punkty finałowe.</p>
+   <div class="row">
+    <button data-act="resetFinals">Wyzeruj punkty finałowe</button>
+    <button class="danger" data-act="resetAll">Pełny reset</button>
+   </div>
+  </div>
+  <div class="panel"><h2>Historia partii</h2><div id="histList"></div></div>
+ </section>
+
+ <section id="game" class="hidden">
+  <div class="row" style="margin-bottom:14px">
+   <button data-act="undo" id="undoBtn">↶ Cofnij ostatnią akcję</button>
+   <button data-act="newRound" id="newRoundBtn">Nowa runda / wyczyść stół</button>
+   <button data-act="rules">Zasady (skrót)</button>
+   <button data-act="toMenu">Wróć do menu</button>
+   <button data-act="mute" id="muteBtn"></button>
+  </div>
+  <div class="banner" id="banner" aria-live="polite"></div>
+  <div class="players" id="players"></div>
+  <div class="panel">
+   <div class="cols">
+    <div>
+     <h2>Deklaracja</h2>
+     <div class="row">
+      <label>Kart na stole: <input type="number" id="tableCount" min="0" placeholder="—"></label>
+      <button data-act="addCard" id="addCardBtn">+1 dołóż kartę</button>
+     </div>
+     <p>Aktualna stawka: <b id="bidInfo" style="font-size:1.3rem;color:var(--wine)"></b></p>
+     <div class="box">
+      <div class="row"><label>Deklaruje: <select id="who"></select></label></div>
+      <div class="row" style="margin-top:8px">
+       <button data-act="minus" aria-label="mniej">−</button>
+       <input type="number" id="declare" min="1" value="1" aria-label="liczba deklarowanych kart">
+       <button data-act="plus" aria-label="więcej">+</button>
+       <button class="primary" data-act="bid" id="bidBtn">Obstaw / podbij</button>
+       <button data-act="pass" id="passBtn">Pas</button>
+      </div>
+      <p class="muted" id="declHint"></p>
+     </div>
+    </div>
+    <div>
+     <h2>Rozstrzygnięcie</h2>
+     <p>Odsłania: <b id="resolver"></b></p>
+     <div class="box">
+      <h3>✔ Wygrana / sukces</h3>
+      <div class="row">
+       <label>Zdobyte punkty: <input type="number" id="gain" min="1" value="1"></label>
+       <button class="good" data-act="win" id="winBtn">Dodaj punkty</button>
+      </div>
+     </div>
+     <div class="box">
+      <h3>✖ Przegrana / mina</h3>
+      <button class="danger" data-act="lose" id="loseBtn">💣 Przegrał (mina) — odrzuć losową kartę</button>
+     </div>
+    </div>
+   </div>
+  </div>
+ </section>
+</main>
+
+<button id="tab" class="primary hidden" data-act="drawer" aria-expanded="false">Tabela wyników</button>
+<aside id="drawer" aria-label="Tabela wyników"></aside>
+<div id="overlay" class="hidden"><div class="panel" id="modal" role="dialog" aria-modal="true"></div></div>
+
+<script>
+"use strict";
+const KEY='poleMinowe.v1', TARGET=15, FINAL=2;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=n=>n.trim().replace(/\s+/g,' ').toLocaleLowerCase('pl');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const blank=()=>({game:null,finals:{},history:[],startCards:5,undo:[],muted:false});
+
+let S=blank(), storageOk=true;
+try{const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(blank(),JSON.parse(raw));}catch(e){storageOk=false;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){storageOk=false;}}
+
+let view='menu', setup=[], flashIdx=-1;
+const G=()=>S.game;
+const fin=n=>(S.finals[norm(n)]||{}).pts||0;
+const alive=p=>p.cards>0;
+
+/* ---------- MENU ---------- */
+function initSetup(){
+ setup=G()?G().players.map(p=>p.name):['',''];
+ $('startCards').value=S.startCards;
+}
+function renderNames(){
+ $('names').innerHTML=setup.map((n,i)=>`<div class="name-row">
+  <input type="text" maxlength="24" list="known" data-i="${i}" value="${esc(n)}" placeholder="Imię gracza ${i+1}" aria-label="Imię gracza ${i+1}">
+  <span class="muted" id="match${i}"></span>
+  <button data-act="removeName" data-i="${i}" ${setup.length<=2?'disabled':''} aria-label="Usuń gracza">✕</button></div>`).join('');
+ $('addName').disabled=setup.length>=8;
+ refreshSetup();
+}
+function refreshSetup(keep=true){
+ setup.forEach((n,i)=>{const k=S.finals[norm(n)];$('match'+i).textContent=n.trim()?(k?`zapisany gracz · ${k.pts} pkt fin.`:'nowy gracz'):'';});
+ const list=setup.map((n,i)=>({i,n:n.trim()||`Gracz ${i+1}`}));
+ const opts=list.map(o=>`<option value="${o.i}">${esc(o.n)}</option>`).join('');
+ const prevTop=$('topSel').value, prevStart=$('startSel').value;
+ let best=0; setup.forEach((n,i)=>{if(fin(n)>fin(setup[best]))best=i;});
+ $('topSel').innerHTML=$('startSel').innerHTML=opts;
+ $('topSel').value=keep&&prevTop!==''&&prevTop<setup.length?prevTop:best;
+ $('startSel').value=keep&&prevStart!==''&&prevStart<setup.length?prevStart:$('topSel').value;
+ const c=clampCards($('startCards').value), gm=Math.round(c*3/5);
+ $('split').textContent=`Przy ${c} kartach: ok. ${gm} Gamemaster i ${c-gm} min.`;
+}
+const clampCards=v=>Math.min(20,Math.max(1,parseInt(v,10)||5));
+
+function renderMenu(){
+ const g=G();
+ $('resumeBox').classList.toggle('hidden',!g);
+ if(g) $('resumeInfo').textContent=`${g.players.map(p=>`${p.name} (${p.points} pkt, ${p.cards} kart)`).join(', ')} · runda ${g.round}${g.finished?' · partia zakończona':''}`;
+ $('known').innerHTML=Object.values(S.finals).map(f=>`<option value="${esc(f.name)}">`).join('');
+ const rows=Object.values(S.finals).sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name,'pl'));
+ $('finalsTable').innerHTML=rows.length?`<table><tr><th>#</th><th>Gracz</th><th>Punkty finałowe</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.name)}</td><td><b>${r.pts}</b> ${r.pts>=FINAL?'<span class="badge">🏆 finał</span>':''}</td></tr>`).join('')}</table>`:'<p class="muted">Brak zapisanych graczy.</p>';
+ $('histList').innerHTML=S.history.length?`<table><tr><th>Data</th><th>Zwycięzca</th><th>Wyniki</th></tr>${S.history.slice().reverse().map(h=>`<tr><td>${esc(h.date)}</td><td>${esc(h.winner||'—')}</td><td>${h.results.map(r=>`${esc(r.name)}: ${r.points}`).join(', ')}</td></tr>`).join('')}</table>`:'<p class="muted">Jeszcze nie zakończono żadnej partii.</p>';
+ if(!storageOk) $('menuErr').textContent='Uwaga: przeglądarka blokuje zapis — postęp zniknie po zamknięciu strony.';
+}
+
+/* ---------- START ---------- */
+function newGame(names,cards,top,starter){
+ names.forEach(n=>{const k=norm(n); if(!S.finals[k])S.finals[k]={name:n,pts:0};});
+ const idx=names.map((_,i)=>i);
+ const order=idx.slice().sort((a,b)=>(b===top)-(a===top)||fin(names[b])-fin(names[a])||a-b);
+ S.startCards=cards; S.undo=[];
+ S.game={players:names.map(n=>({name:n,cards,points:0,passed:false})),top,order,starter,round:1,finished:false,winner:null,log:[]};
+ resetRound();
+ log(`Nowa partia: ${names.join(', ')} (po ${cards} kart). Najwyższy ranking: ${names[top]}, zaczyna: ${names[starter]}.`);
+ view='game'; save(); render();
+}
+function resetRound(){
+ const g=G();
+ g.players.forEach(p=>p.passed=false);
+ g.bid=0; g.bidder=null; g.resolved=false;
+ g.table=g.players.filter(alive).length; // każdy wykłada po 1 karcie
+ g.sel=g.starter;
+}
+function log(t){
+ G().log.unshift({t:new Date().toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}),m:t});
+ G().log.length=Math.min(G().log.length,100);
+}
+function snapshot(){
+ S.undo.push(clone({game:S.game,finals:S.finals,history:S.history}));
+ if(S.undo.length>40)S.undo.shift();
+}
+
+/* ---------- LOGIKA ---------- */
+const totalCards=()=>G().players.reduce((s,p)=>s+p.cards,0);
+const locked=()=>G().finished||G().resolved;
+const resolverIdx=()=>G().bidder!==null?G().bidder:G().sel;
+function maxBid(){return G().table===null?totalCards():G().table;}
+function canBid(i){
+ const g=G(),p=g.players[i];
+ return !locked()&&alive(p)&&!p.passed&&i!==g.bidder&&(g.bid>0||i===g.starter)&&maxBid()>g.bid;
+}
+function canPass(i){const g=G(),p=g.players[i];return !locked()&&g.bid>0&&alive(p)&&!p.passed&&i!==g.bidder;}
+function advance(){
+ const g=G(),o=g.order,from=o.indexOf(g.sel);
+ for(let k=1;k<o.length;k++){const i=o[(from+k)%o.length],p=g.players[i];
+  if(alive(p)&&!p.passed&&i!==g.bidder){g.sel=i;return;}}
+ g.sel=g.bidder;
+}
+function act(fn){snapshot();fn();save();render();}
+
+function doBid(){
+ const g=G(),i=g.sel,v=Number($('declare').value);
+ if(!canBid(i))return;
+ if(!Number.isInteger(v)||v<=g.bid||v>maxBid()){$('declHint').textContent=`Deklaracja musi być liczbą od ${g.bid+1} do ${maxBid()}.`;return;}
+ act(()=>{log(`${g.players[i].name} ${g.bid?'podbija':'obstawia'}: ${v}.`);G().bid=v;G().bidder=i;advance();beep(520);});
+}
+function doPass(){
+ const i=G().sel; if(!canPass(i))return;
+ act(()=>{G().players[i].passed=true;log(`${G().players[i].name} pasuje.`);advance();beep(260);});
+}
+function doWin(){
+ const g=G(),i=resolverIdx(),v=Number($('gain').value);
+ if(locked()||!alive(g.players[i]))return;
+ if(!Number.isInteger(v)||v<1){alert('Podaj dodatnią, całkowitą liczbę punktów.');return;}
+ if(g.bid&&v>g.bid){alert(`Nie można zdobyć więcej punktów niż wynosi stawka (${g.bid}).`);return;}
+ if(!g.bid&&g.table!==null&&v>g.table){alert(`Na stole jest tylko ${g.table} kart.`);return;}
+ let won=false;
+ act(()=>{
+  const p=G().players[i];
+  p.points+=v; G().resolved=true; G().sel=i;
+  log(`✔ ${p.name}: sukces, +${v} pkt (razem ${p.points}).`);
+  if(p.points>=TARGET){finish(i);won=true;}
+ });
+ if(won){fanfare();showSummary();}else beep(720);
+}
+function doLose(){
+ const g=G(),i=resolverIdx(),p=g.players[i];
+ if(locked()||!alive(p))return;
+ const before=p.cards;
+ const r=new Uint32Array(1); crypto.getRandomValues(r);
+ const n=r[0]%before;
+ flashIdx=i;
+ act(()=>{
+  const q=G().players[i];
+  q.cards--; G().resolved=true; G().sel=i;
+  log(`💣 ${q.name}: mina! Losowo odrzucona karta nr ${n+1} z ${before} (zostało ${q.cards}).`);
+  if(!q.cards){
+   log(`☠ ${q.name} odpada z gry.`);
+   if(!G().players.some(alive))finish(null);
+  }
+ });
+ flashIdx=-1; boom();
+ openModal(`<h2>💣 Mina! ${esc(p.name)} traci kartę</h2>
+  <div class="fan">${Array.from({length:before},(_,k)=>`<div class="mini ${k===n?'drop':''}">${k+1}</div>`).join('')}</div>
+  <p>Mistrz Gry odrzuca losowo kartę <b>nr ${n+1}</b>. Zostało kart: <b>${before-1}</b>.</p>
+  ${before===1?`<p><b>${esc(p.name)} odpada z gry.</b></p>`:''}
+  <button class="primary" data-act="close">OK</button>`);
+}
+function finish(i){
+ const g=G();
+ g.finished=true; g.winner=i;
+ if(i!==null){
+  const p=g.players[i],k=norm(p.name);
+  if(!S.finals[k])S.finals[k]={name:p.name,pts:0};
+  S.finals[k].pts++;
+  log(`🏆 ${p.name} wygrywa partię i dostaje +1 punkt finałowy (razem ${S.finals[k].pts}).`);
+ }else log('Wszyscy gracze odpadli — partia kończy się bez zwycięzcy.');
+ S.history.push({date:new Date().toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'}),winner:i===null?null:g.players[i].name,
+  results:ranking().map(x=>({name:x.p.name,points:x.p.points,cards:x.p.cards}))});
+ S.history=S.history.slice(-50);
+}
+function ranking(){
+ const cmp=(a,b)=>b.points-a.points||b.cards-a.cards||fin(b.name)-fin(a.name);
+ const list=G().players.map((p,i)=>({p,i})).sort((a,b)=>cmp(a.p,b.p));
+ list.forEach((x,k)=>x.place=k&&!cmp(list[k-1].p,x.p)?list[k-1].place:k+1);
+ return list;
+}
+function newRound(){
+ const g=G(); if(g.finished)return;
+ act(()=>{
+  const g=G();
+  // po rozstrzygniętej rundzie (lub gdy zaczynający odpadł) pierwszeństwo przechodzi dalej
+  if(g.resolved||!alive(g.players[g.starter])){
+   const from=g.order.indexOf(g.starter);
+   for(let k=1;k<=g.order.length;k++){const i=g.order[(from+k)%g.order.length];if(alive(g.players[i])){g.starter=i;break;}}
+   g.round++;
+  }
+  resetRound();
+  log(`Runda ${g.round}: stół wyczyszczony, zaczyna ${g.players[g.starter].name}.`);
+ });
+}
+function undo(){
+ const s=S.undo.pop(); if(!s)return;
+ S.game=s.game; S.finals=s.finals; S.history=s.history;
+ closeModal(); save(); render();
+}
+
+/* ---------- WIDOK ---------- */
+function statusOf(p){return !alive(p)?'☠ odpadł':p.passed?'✋ spasował':'● aktywny';}
+function render(){
+ $('menu').classList.toggle('hidden',view!=='menu');
+ $('game').classList.toggle('hidden',view!=='game');
+ $('tab').classList.toggle('hidden',view!=='game');
+ if(view==='menu'){toggleDrawer(false);renderNames();renderMenu();return;}
+ const g=G(), names=g.players.map(p=>p.name);
+ $('players').innerHTML=g.players.map((p,i)=>`<div class="pl ${i===g.sel?'sel':''} ${!alive(p)?'out':p.passed?'passed':''} ${i===flashIdx?'flash':''}" data-act="select" data-i="${i}" tabindex="0" role="button" aria-pressed="${i===g.sel}">
+  <div class="head">${esc(p.name)}</div><div class="body">
+  <div class="cards">🂠 ${p.cards}</div><div class="muted">kart</div>
+  <div>Punkty: <b>${p.points}</b> / ${TARGET}</div><div>Finałowe: <b>${fin(p.name)}</b></div>
+  <div class="muted">${statusOf(p)}</div>
+  ${i===g.starter?'<span class="badge">zaczyna</span>':''} ${i===g.top?'<span class="badge">★ ranking</span>':''} ${i===g.bidder?'<span class="badge">stawka '+g.bid+'</span>':''}
+  </div></div>`).join('');
+
+ const r=resolverIdx(), rp=g.players[r];
+ const others=g.players.filter((p,i)=>alive(p)&&!p.passed&&i!==g.bidder).length;
+ const survivors=g.players.filter(alive).length;
+ $('banner').innerHTML=g.finished?`<b>Partia zakończona.</b> ${g.winner===null?'Brak zwycięzcy.':'Zwycięzca: '+esc(names[g.winner])+'.'} Ruchy są zablokowane. <button data-act="summary">Podsumowanie</button> <button class="primary" data-act="rematch">Nowa rozgrywka</button>`
+  :g.resolved?`Runda ${g.round} rozstrzygnięta. <button class="primary" data-act="newRound">Następna runda ▶</button>`
+  :!alive(g.players[g.starter])?'Zaczynający odpadł — wyczyść stół, aby przejść dalej.'
+  :!g.bid?`<b>Runda ${g.round}.</b> Każdy wykłada kartę. ${esc(names[g.starter])} może dołożyć kolejną albo rozpocząć obstawianie.`
+  :others?`Licytacja: ${esc(names[g.bidder])} prowadzi (${g.bid}). Pozostali podbijają lub pasują.`
+  :`<b>Licytacja zakończona.</b> ${esc(names[g.bidder])} odsłania karty (stawka ${g.bid}).`;
+ if(survivors===1&&!g.finished) $('banner').innerHTML+=' <i>Został tylko jeden gracz z kartami.</i>';
+
+ if(document.activeElement!==$('tableCount'))$('tableCount').value=g.table===null?'':g.table;
+ $('tableCount').disabled=locked()||g.bid>0;
+ $('addCardBtn').disabled=locked()||g.bid>0||g.table===null||g.table>=totalCards();
+ $('bidInfo').textContent=g.bid?`${g.bid} (${names[g.bidder]})`:'brak';
+
+ $('who').innerHTML=g.players.map((p,i)=>`<option value="${i}" ${alive(p)?'':'disabled'}>${esc(p.name)}</option>`).join('');
+ $('who').value=g.sel;
+ const cb=canBid(g.sel), d=$('declare');
+ d.min=g.bid+1; d.max=maxBid(); d.value=Math.min(g.bid+1,Math.max(1,maxBid()));
+ d.disabled=!cb; $('bidBtn').disabled=!cb; $('passBtn').disabled=!canPass(g.sel);
+ document.querySelectorAll('[data-act=minus],[data-act=plus]').forEach(b=>b.disabled=!cb);
+ $('declHint').textContent=locked()?'':cb?`Dozwolone: ${g.bid+1}–${maxBid()}.`
+  :!alive(g.players[g.sel])?'Ten gracz odpadł.':g.players[g.sel].passed?'Ten gracz już spasował.'
+  :g.sel===g.bidder?'Ten gracz ma najwyższą stawkę.':!g.bid&&g.sel!==g.starter?`Obstawianie rozpoczyna ${names[g.starter]}.`
+  :'Nie można podbić: stawka równa liczbie kart na stole.';
+
+ $('resolver').textContent=rp.name+(g.bid?` (stawka ${g.bid})`:' (wybrany gracz, bez stawki)');
+ const no=locked()||!alive(rp);
+ $('gain').value=g.bid||1; $('gain').disabled=$('winBtn').disabled=$('loseBtn').disabled=no;
+ $('undoBtn').disabled=!S.undo.length;
+ $('newRoundBtn').disabled=g.finished;
+ $('muteBtn').textContent=S.muted?'🔇 Dźwięk wyłączony':'🔊 Dźwięk włączony';
+ $('muteBtn').setAttribute('aria-pressed',S.muted);
+ renderDrawer();
+}
+function renderDrawer(){
+ const g=G(); if(!g)return;
+ $('drawer').innerHTML=`<h2>Ranking</h2><table><tr><th>#</th><th>Gracz</th><th>Pkt</th><th>Fin.</th><th>Karty</th><th>Status</th></tr>${ranking().map(x=>`<tr><td>${x.place}</td><td>${esc(x.p.name)}</td><td><b>${x.p.points}</b></td><td>${fin(x.p.name)}${fin(x.p.name)>=FINAL?' 🏆':''}</td><td>${x.p.cards}</td><td>${statusOf(x.p)}</td></tr>`).join('')}</table>
+ <p style="font-size:.85rem">Finał gry: ${FINAL} punkty finałowe.</p><h3>Ostatnie zdarzenia</h3><ol reversed>${g.log.slice(0,30).map(l=>`<li>${l.t} — ${esc(l.m)}</li>`).join('')}</ol>`;
+}
+function toggleDrawer(open){
+ open=open===undefined?!$('drawer').classList.contains('open'):open;
+ $('drawer').classList.toggle('open',open);
+ document.body.classList.toggle('drawer-open',open);
+ $('tab').setAttribute('aria-expanded',open);
+}
+function openModal(html){$('modal').innerHTML=html;$('overlay').classList.remove('hidden');const b=$('modal').querySelector('button');if(b)b.focus();}
+function closeModal(){$('overlay').classList.add('hidden');}
+function showSummary(){
+ const g=G(),w=g.winner===null?null:g.players[g.winner];
+ openModal(`<h2>${w?'🏆 Wygrywa '+esc(w.name)+'!':'Partia zakończona bez zwycięzcy'}</h2>
+ ${w?`<p>${esc(w.name)} zdobywa <b>+1 punkt finałowy</b> (ma teraz ${fin(w.name)}).${fin(w.name)>=FINAL?' <span class="badge">Próg finału (2 pkt) osiągnięty</span>':''}</p>`:''}
+ <table><tr><th>Miejsce</th><th>Gracz</th><th>Punkty</th><th>Karty</th><th>Finałowe</th></tr>${ranking().map(x=>`<tr><td>${x.place}.</td><td>${esc(x.p.name)}</td><td>${x.p.points}</td><td>${x.p.cards}</td><td>${fin(x.p.name)}</td></tr>`).join('')}</table>
+ <p class="muted">Finał w zasadach gry to ${FINAL} punkty finałowe. Można grać kolejne partie.</p>
+ <div class="row"><button class="primary" data-act="rematch">Nowa rozgrywka</button><button data-act="toMenu">Wróć do menu</button><button data-act="close">Zamknij podgląd</button></div>`);
+}
+function showRules(){
+ openModal(`<h2>Zasady (skrót)</h2><ul>
+ <li>Cel: unikać min 💣 i trafiać karty Gamemaster 🎓.</li>
+ <li>Start: domyślnie 5 kart (3/5 Gamemaster, 2/5 miny).</li>
+ <li>Pierwszy gracz zmienia się według rankingu; gracz z najwyższym rankingiem decyduje, kto zaczyna.</li>
+ <li>Każdy wykłada kartę rewersem. Zaczynający dokłada kolejną albo obstawia liczbę kart Gamemaster.</li>
+ <li>Po rozpoczęciu licytacji można tylko podbić lub spasować. Stawka ≤ liczba kart na stole.</li>
+ <li>Ostatni podbijający odsłania karty. Sukces: 1 karta Gamemaster = 1 pkt. Mina: Mistrz Gry odrzuca mu losową kartę.</li>
+ <li>0 kart = eliminacja.</li>
+ <li>${TARGET} pkt = koniec partii i +1 punkt finałowy. Finał gry: ${FINAL} punkty finałowe.</li></ul>
+ <button class="primary" data-act="close">Zamknij</button>`);
+}
+
+/* ---------- DŹWIĘK (Web Audio) ---------- */
+let ac=null;
+function tone(f,start,dur,type='triangle',vol=.18){
+ if(S.muted)return;
+ try{
+  ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+start;
+  o.type=type;o.frequency.setValueAtTime(f,t);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.05);
+ }catch(e){}
+}
+const beep=f=>tone(f,0,.12);
+function boom(){tone(110,0,.5,'sawtooth',.25);tone(65,.05,.7,'square',.2);}
+function fanfare(){
+ [[523,0,.18],[523,.18,.18],[523,.36,.18],[659,.54,.45],[587,1,.18],[659,1.18,.18],[784,1.36,1.1]].forEach(([f,s,d])=>{tone(f,s,d,'sawtooth',.11);tone(f/2,s,d,'triangle',.14);});
+ [1047,1319,1568].forEach(f=>tone(f,1.45,1.2,'triangle',.07));
+}
+
+/* ---------- ZDARZENIA ---------- */
+const actions={
+ addName(){if(setup.length<8){setup.push('');renderNames();}},
+ removeName(el){if(setup.length>2){setup.splice(+el.dataset.i,1);$('topSel').value=$('startSel').value='';renderNames();}},
+ start(){
+  const names=setup.map(n=>n.trim().replace(/\s+/g,' '));
+  const err=names.some(n=>!n)?'Wpisz imiona wszystkich graczy (lub usuń puste pola).':new Set(names.map(norm)).size!==names.length?'Imiona muszą być różne.':'';
+  $('menuErr').textContent=err; if(err)return;
+  if(G()&&!G().finished&&!confirm('Zastąpić niedokończoną rozgrywkę nową?'))return;
+  names.forEach((n,i)=>{const k=S.finals[norm(n)];if(k)names[i]=k.name;});
+  setup=names.slice();
+  newGame(names,clampCards($('startCards').value),+$('topSel').value,+$('startSel').value);
+ },
+ resume(){view='game';render();if(G().finished)showSummary();},
+ rematch(){
+  const g=G(); if(!g)return;
+  if(!g.finished&&!confirm('Porzucić niedokończoną partię i zacząć od nowa?'))return;
+  const names=g.players.map(p=>p.name);
+  // następna partia: zaczyna kolejny gracz wg rankingu
+  const starter=g.order[(g.order.indexOf(g.starter)+1)%g.order.length];
+  closeModal(); newGame(names,S.startCards,g.top,starter);
+ },
+ resetFinals(){
+  if(!confirm('Wyzerować punkty finałowe wszystkich graczy?'))return;
+  Object.values(S.finals).forEach(f=>f.pts=0); S.undo=[]; save(); render();
+ },
+ resetAll(){
+  if(!confirm('Pełny reset: usunąć grę, historię, punkty finałowe i ustawienia?'))return;
+  S=blank(); save(); initSetup(); $('topSel').value=$('startSel').value=''; render();
+ },
+ select(el){G().sel=+el.dataset.i;save();render();},
+ addCard(){if(!$('addCardBtn').disabled)act(()=>{G().table++;log(`Dołożono kartę (na stole: ${G().table}).`);});},
+ minus(){const d=$('declare');d.value=Math.max(+d.min,+d.value-1);},
+ plus(){const d=$('declare');d.value=Math.min(+d.max,+d.value+1);},
+ bid:doBid, pass:doPass, win:doWin, lose:doLose, undo, newRound,
+ rules:showRules, close:closeModal, summary:showSummary,
+ toMenu(){closeModal();view='menu';initSetup();render();},
+ mute(){S.muted=!S.muted;save();render();},
+ drawer(){toggleDrawer();}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&!el.disabled)actions[el.dataset.act](el);});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){closeModal();toggleDrawer(false);}
+ if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('pl')){e.preventDefault();const i=e.target.dataset.i;actions.select(e.target);document.querySelector(`.pl[data-i="${i}"]`).focus();}
+});
+$('names').addEventListener('input',e=>{if(e.target.dataset.i!==undefined){setup[+e.target.dataset.i]=e.target.value;refreshSetup();}});
+$('startCards').addEventListener('input',()=>refreshSetup());
+$('startCards').addEventListener('change',e=>{e.target.value=S.startCards=clampCards(e.target.value);save();});
+$('topSel').addEventListener('change',()=>{$('startSel').value=$('topSel').value;});
+$('who').addEventListener('change',e=>{G().sel=+e.target.value;save();render();});
+$('tableCount').addEventListener('change',e=>{
+ const v=e.target.value===''?null:Math.min(totalCards(),Math.max(0,Math.floor(+e.target.value)||0));
+ e.target.blur();
+ act(()=>{G().table=v;log(v===null?'Licznik kart na stole wyłączony.':`Kart na stole: ${v}.`);});
+});
+
+initSetup(); render();
+</script>
+</body>
+</html>
